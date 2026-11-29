@@ -12,7 +12,8 @@ export default function ShiftCard({ route, config, locales = [], onSave, onDelet
   const [editing, setEditing] = useState(false);
   const eco = routeEconomics(route, config);
   const horasBloque = Number(route.horas) > 0 ? Number(route.horas) : null;
-  const horasReales = Number(route.horasReales) > 0 ? Number(route.horasReales) : null;
+  // UPS: solo cuentan las horas del turno (entrada→salida).
+  const horasReales = route.plataforma !== "ups" && Number(route.horasReales) > 0 ? Number(route.horasReales) : null;
   // $/hora con horas reales (puerta a puerta) si existen; si no, las del bloque.
   const horas = horasReales || horasBloque;
   const porHora = horas ? eco.net_profit / horas : null;

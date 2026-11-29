@@ -98,6 +98,8 @@ export function validateShift(input) {
     if (!upsTarifasValidas(i.upsTarifas)) return { ok: false, error: "Revisa las tarifas de UPS en Más." };
     i = { ...i, pago: "0", propina: "" };
   }
+  // UPS: solo entrada, salida y millas tecleadas (sin casa ni odómetro).
+  if (i.plataforma === "ups") i = { ...i, salidaCasa: "", llegadaCasa: "", odoInicio: "", odoFin: "" };
   const fecha = parseDatePart(i.fecha);
   if (!fecha) return { ok: false, error: "La fecha no es válida." };
   // En limpieza no hay pago por viaje (Corvus paga al mes): pago vacío = 0.

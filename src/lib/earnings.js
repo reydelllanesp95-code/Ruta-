@@ -287,6 +287,13 @@ function emptyTotals() {
   };
 }
 
+// Horas trabajadas de un registro: reales (salida→llegada a casa) si existen;
+// si no, las del bloque. UPS paga por turno: siempre entrada→salida.
+export function horasTrabajadas(r) {
+  if (r && r.plataforma !== "ups" && Number(r.horasReales) > 0) return Number(r.horasReales);
+  return Number(r && r.horas) > 0 ? Number(r.horas) : 0;
+}
+
 function addRoute(acc, r, eco) {
   acc.rutas += 1;
   acc.paquetes += Number(r.paquetes) || 0;
@@ -297,9 +304,8 @@ function addRoute(acc, r, eco) {
   acc.maintenance_est = round2(acc.maintenance_est + eco.maintenance_est);
   acc.net_profit = round2(acc.net_profit + eco.net_profit);
   acc.propinas = round2(acc.propinas + (Number(r.propina) || 0));
-  // Horas reales (salida→llegada a casa) si existen; si no, las del bloque.
-  const h = Number(r.horasReales) > 0 ? Number(r.horasReales) : Number(r.horas);
-  if (Number.isFinite(h) && h > 0) {
+  const h = horasTrabajadas(r);
+  if (h > 0) {
     acc.horas = round2(acc.horas + h);
     acc.net_con_horas = round2(acc.net_con_horas + eco.net_profit);
   }

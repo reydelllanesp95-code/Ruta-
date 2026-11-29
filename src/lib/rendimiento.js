@@ -2,7 +2,7 @@
 // por franja horaria, separado por app. Lógica pura. Criterios:
 // docs/criterios-por-hora-millas-lyft.md.
 
-import { round2, routeEconomics } from "./earnings.js";
+import { round2, routeEconomics, horasTrabajadas } from "./earnings.js";
 import { deliveryOnly, platformOf } from "./platforms.js";
 import { addDays } from "./resumen.js";
 
@@ -57,7 +57,7 @@ export function rendimiento(datos, hasta, semanas = 8) {
   };
   for (const r of deliveryOnly(routes)) {
     if (!(r.fecha >= desde && r.fecha <= hasta)) continue;
-    const h = Number(r.horasReales) > 0 ? Number(r.horasReales) : Number(r.horas) || 0;
+    const h = horasTrabajadas(r);
     if (!(h > 0)) continue;
     const app = platformOf(r);
     apps.add(app);

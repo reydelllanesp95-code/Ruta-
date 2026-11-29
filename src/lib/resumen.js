@@ -2,7 +2,7 @@
 // deducciones (gasolina pagada repartida por millas, mantenimiento pagado,
 // comida y peajes apuntados) y el neto. Lógica pura; se calcula al mostrar, no se guarda.
 
-import { round2, payWeekStart, payWeekEnd, fechaCorta, monthLabel } from "./earnings.js";
+import { round2, payWeekStart, payWeekEnd, fechaCorta, monthLabel, horasTrabajadas } from "./earnings.js";
 import { deliveryOnly, platformOf, platformLabel, isShift } from "./platforms.js";
 import { horasJornada, horasJornadaEn } from "./jornada.js";
 import { MAINT_TYPE_LABELS, MEAL_TYPE_LABELS } from "./constants.js";
@@ -128,7 +128,7 @@ export function resumenRango(datos, desde, hasta) {
   const dias = new Set();
   for (const r of regs) {
     const g = Number(r.ganancia) || 0;
-    const h = Number(r.horasReales) > 0 ? Number(r.horasReales) : Number(r.horas) > 0 ? Number(r.horas) : 0;
+    const h = horasTrabajadas(r);
     ganado += g;
     propinas += Number(r.propina) || 0;
     if (!horasDia.has(r.fecha) || r.plataforma === "ups") horas += h;
