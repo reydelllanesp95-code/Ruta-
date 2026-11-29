@@ -135,11 +135,12 @@ export default function ShiftForm({
 
   const blockHours = [...bloques, currentBlock()].map((b) => hoursBetween(b.horaInicio, b.horaFin));
   const horas = blockHours.some((h) => h != null) ? Math.round(blockHours.reduce((sum, h) => sum + (h || 0), 0) * 100) / 100 : null;
-  const horasReales = hoursBetween(salidaCasa, llegadaCasa);
+  // UPS: sin casa ni odómetro; solo entrada, salida y millas tecleadas.
+  const horasReales = esUps ? null : hoursBetween(salidaCasa, llegadaCasa);
   const oi = Number(odoInicio);
   const of = Number(odoFin);
   const odoMillas =
-    odoInicio !== "" && odoFin !== "" && Number.isFinite(oi) && Number.isFinite(of) && of > oi
+    !esUps && odoInicio !== "" && odoFin !== "" && Number.isFinite(oi) && Number.isFinite(of) && of > oi
       ? Math.round((of - oi) * 10) / 10
       : null;
 
@@ -286,13 +287,15 @@ export default function ShiftForm({
         </label>)}
       </div>}
       {(initial || simple) && <div className="grid grid-cols-2 gap-2">
-        {timeField("Salí de casa", salidaCasa, setSalidaCasa)}
+        {!esUps && timeField("Salí de casa", salidaCasa, setSalidaCasa)}
         {!esLimpieza && timeField(esUps ? "Entrada UPS" : "Inicio bloque", horaInicio, setHoraInicio)}
         {!esLimpieza && timeField(esUps ? "Salida UPS" : "Fin bloque", horaFin, setHoraFin)}
-        {timeField("Llegué a casa", llegadaCasa, setLlegadaCasa)}
+        {!esUps && timeField("Llegué a casa", llegadaCasa, setLlegadaCasa)}
       </div>}
       <div className="text-[11.5px] -mt-1" style={{ color: T.textFaint }}>
-        {horasReales != null
+        {esUps
+          ? horas != null ? `${horas} h de turno` : "Pon la entrada y la salida"
+          : horasReales != null
           ? `${horasReales} h reales (puerta a puerta)${!esLimpieza && horas != null ? ` · ${horas} h de bloque` : ""}`
           : !esLimpieza && horas != null
             ? `${horas} h de bloque · pon salida y llegada para tu $/hora real`
@@ -315,8 +318,8 @@ export default function ShiftForm({
         </div>
       )}
 
-      {(initial || simple) && <OdometerWheel label="Odómetro al salir" value={odoInicio} onChange={(v) => { setOdoInicio(v); setEditado(true); }} />}
-      <OdometerWheel label="Odómetro al llegar" value={odoFin} onChange={(v) => { setOdoFin(v); setEditado(true); }} base={odoInicio} />
+      {!esUps && (initial || simple) && <OdometerWheel label="Odómetro al salir" value={odoInicio} onChange={(v) => { setOdoInicio(v); setEditado(true); }} />}
+      {!esUps && <OdometerWheel label="Odómetro al llegar" value={odoFin} onChange={(v) => { setOdoFin(v); setEditado(true); }} base={odoInicio} />}
       {!initial && !simple && stage?.field === "llegadaCasa" && (
         <div>
           <button type="button" onClick={advance} className="w-full rounded-xl py-4 text-[20px] font-semibold" style={{ backgroundColor: T.red, color: "#fff" }}>{stage.label}</button>
@@ -328,7 +331,7 @@ export default function ShiftForm({
           {odoMillas} millas (del odómetro)
         </div>
       ) : (
-        <Field label={esUps ? "Millas que te paga UPS" : "Millas (si no usas odómetro)"}>
+        <Field label={esUps ? "Millas que hiciste" : "Millas (si no usas odómetro)"}>
           {input(millas, setMillas, { inputMode: "decimal", placeholder: "0" })}
         </Field>
       )}
