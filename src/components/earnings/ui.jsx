@@ -141,10 +141,11 @@ export function Segmented({ options, value, onChange, label }) {
   );
 }
 
-export const APP_COLOR = { flex: "#4A9BE8", lyft: "#C86DD7", spark: "#2EC4B6", ups: "#B08968", otro: "#9A9A9C", ontrac: "#7C7C7E" };
+export const APP_COLOR = { flex: "#4A9BE8", lyft: "#C86DD7", uber: "#E4E4E6", spark: "#2EC4B6", ups: "#B08968", otro: "#9A9A9C", ontrac: "#7C7C7E" };
 export const APP_BADGE = {
   flex: { bg: "#12324F", fg: "#8CC4F5" },
   lyft: { bg: "#3A1E40", fg: "#E6A6F0" },
+  uber: { bg: "#2C2C2E", fg: "#F2F2F4" },
   spark: { bg: "#0F3330", fg: "#7FE0D6" },
   ups: { bg: "#33261C", fg: "#D9B89A" },
   limpieza: { bg: "#16301F", fg: "#8EE8AC" },

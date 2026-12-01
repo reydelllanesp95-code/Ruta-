@@ -79,7 +79,7 @@ export function FilaCapturas({ pendientes, onAbrir }) {
             {pendientes.length} bloque(s) de Flex sin propina · {pendientes.slice(0, 2).map((r) => fechaCorta(r.fecha)).join(", ")}
           </span>
         ) : (
-          <span className="block text-[12.5px]" style={{ color: T.textFaint }}>Flex o Lyft</span>
+          <span className="block text-[12.5px]" style={{ color: T.textFaint }}>Flex, Lyft o Uber</span>
         )}
       </span>
       <ChevronRight size={18} style={{ color: T.textFaint }} />

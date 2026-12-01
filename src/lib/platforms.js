@@ -13,6 +13,7 @@ export const PLATFORMS = {
   flex: { label: "Amazon Flex", archived: false },
   spark: { label: "Spark Driver", archived: false },
   lyft: { label: "Lyft", archived: false },
+  uber: { label: "Uber", archived: false },
   // Empleo por hora + por milla; UPS retiene impuestos (solo sobre las horas).
   ups: { label: "UPS", archived: false },
   otro: { label: "Otro", archived: false },
@@ -251,6 +252,7 @@ const PLATFORM_ALIASES = {
   flex: "flex", "amazon flex": "flex", amazon: "flex",
   spark: "spark", "spark driver": "spark", walmart: "spark",
   lyft: "lyft",
+  uber: "uber",
   otro: "otro", other: "otro",
   limpieza: "limpieza", cleaning: "limpieza",
 };
