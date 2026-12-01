@@ -9,7 +9,7 @@ const CSV = [
   "plataforma,fecha,inicio,fin,pago,propina,millas,vehiculo,nota",
   "Amazon Flex,2026-10-13,08:00,12:00,$90,,40,Hyundai,bloque mañana",
   "spark,10/14/2026,17:00,19:30,31.50,12,22,kia,",
-  "uber,2026-10-14,,,10,,,,",
+  "doordash,2026-10-14,,,10,,,,",
   "flex,2026-10-15,,,,,,,sin pago",
   "spark,2026-10-15,,,20,-3,,,",
 ].join("\n");

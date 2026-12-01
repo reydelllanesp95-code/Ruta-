@@ -5,7 +5,7 @@ import { formatMoney, fechaCorta } from "../../lib/earnings.js";
 import { readCapture, applyCapture } from "../../lib/captura.js";
 import { platformLabel } from "../../lib/platforms.js";
 
-// Leer capturas de Flex o Lyft (como foto o pegando su texto), revisar y aplicar.
+// Leer capturas de Flex, Lyft o Uber (como foto o pegando su texto), revisar y aplicar.
 export default function PasteCapture({ routes, vehiculo, onApply, onCancel }) {
   const [texto, setTexto] = useState("");
   const [error, setError] = useState("");
@@ -83,7 +83,7 @@ export default function PasteCapture({ routes, vehiculo, onApply, onCancel }) {
 
   return (
     <div className="rounded-xl p-3 space-y-2.5" style={{ backgroundColor: T.surface, border: `1px solid ${T.border}` }}>
-      <div className="gc-eyebrow text-[11px] uppercase" style={{ color: T.textFaint }}>Capturas de Flex o Lyft</div>
+      <div className="gc-eyebrow text-[11px] uppercase" style={{ color: T.textFaint }}>Capturas de Flex, Lyft o Uber</div>
       <input ref={fotosRef} type="file" accept="image/*" multiple onChange={onFotos} className="hidden" />
       <button
         type="button"
@@ -96,7 +96,7 @@ export default function PasteCapture({ routes, vehiculo, onApply, onCancel }) {
       </button>
       {leyendo && <div className="text-[12.5px]" style={{ color: T.textSecondary }}>{leyendo}</div>}
       <div className="text-[12.5px]" style={{ color: T.textSecondary }}>
-        Elige las capturas de una sola app (Ganancias de Flex, o Actividad diaria + Estadísticas de Lyft). Si una no se lee bien, pega su texto (Fotos → icono de texto → «Copiar todo») o corrige aquí y toca «Leer».
+        Elige las capturas de una sola app (Ganancias de Flex; Actividad diaria + Estadísticas de Lyft; o Estadísticas de la semana de Uber). Si una no se lee bien, pega su texto (Fotos → icono de texto → «Copiar todo») o corrige aquí y toca «Leer».
       </div>
       <textarea
         ref={textoRef}
@@ -177,7 +177,7 @@ function Cambio({ c }) {
         {dia} · {c.horario} — <span style={{ color: T.ok }}>nuevo</span>: {formatMoney(c.pago)}
         {c.propina ? ` + ${formatMoney(c.propina)} propina` : ""}
         {c.tipo === "nuevo" && <div>No estaba apuntado; queda sin millas.</div>}
-        {c.horas != null && c.plataforma === "lyft" && <div>Horas: {c.horas} ({c.horasFuente})</div>}
+        {c.horas != null && (c.plataforma === "lyft" || c.plataforma === "uber") && <div>Horas: {c.horas} ({c.horasFuente})</div>}
       </div>
     );
   }

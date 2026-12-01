@@ -585,7 +585,7 @@ export default function Earnings({ tab = "hoy", onTab = () => {} }) {
       className="w-full flex items-center justify-center gap-2 rounded-xl py-3 text-[15px] font-medium"
       style={{ backgroundColor: T.surfaceRaised, color: T.textPrimary, border: `1px solid ${T.border}`, minHeight: 52 }}
     >
-      <Images size={17} /> Elegir capturas (Flex o Lyft)
+      <Images size={17} /> Elegir capturas (Flex, Lyft o Uber)
     </button>
   );
 

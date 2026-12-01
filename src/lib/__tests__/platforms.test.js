@@ -54,7 +54,7 @@ describe("validateShift", () => {
     expect(validateShift(flexBase).ok).toBe(true);
   });
   it("rechaza plataforma inválida u OnTrac (archivada)", () => {
-    expect(validateShift({ ...flexBase, plataforma: "uber" }).ok).toBe(false);
+    expect(validateShift({ ...flexBase, plataforma: "doordash" }).ok).toBe(false);
     expect(validateShift({ ...flexBase, plataforma: "ontrac" }).ok).toBe(false);
   });
   it("rechaza pago vacío, texto y negativos", () => {
@@ -155,6 +155,6 @@ describe("agregación multiplataforma", () => {
     expect(netPerHour(null)).toBeNull();
   });
   it("ACTIVE_PLATFORMS no incluye OnTrac", () => {
-    expect(ACTIVE_PLATFORMS).toEqual(["flex", "spark", "lyft", "ups", "otro"]);
+    expect(ACTIVE_PLATFORMS).toEqual(["flex", "spark", "lyft", "uber", "ups", "otro"]);
   });
 });
