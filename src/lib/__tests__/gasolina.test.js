@@ -17,22 +17,17 @@ const fuelups = [
 const datos = { routes: [t('2026-11-30', 65, 72.72, 'uber'), t('2026-12-01', 93, 142.23, 'uber')], fuelups };
 
 describe('gasolina: el día que se paga', () => {
-  it('1. día, semana y mes = lo pagado en el rango', () => {
-    expect(gasolinaRango(datos, '2026-12-01', '2026-12-01')).toBe(21.13);
-    expect(gasolinaRango(datos, '2026-11-30', '2026-11-30')).toBe(42.02);
+  it('1. semana y mes = lo pagado en el rango', () => {
     expect(gasolinaRango(datos, '2026-11-30', '2026-12-06')).toBe(63.15);
     expect(gasolinaRango(datos, '2026-12-01', '2026-12-31')).toBe(21.13);
-    expect(resumenRango(datos, '2026-12-01', '2026-12-01').deducciones.gasolina).toBe(21.13);
+    // Un día solo ya no es lo pagado: es estimado por millas (criterios-gasolina-dia-estimada.md).
   });
-  it('2. día sin llenados no resta; semana sin trabajar sí', () => {
-    const d = { routes: [t('2026-12-02', 50)], fuelups };
-    expect(gasolinaRango(d, '2026-12-02', '2026-12-02')).toBe(0);
+  it('2. una semana sin trabajar sí resta lo pagado', () => {
     expect(gasolinaRango({ routes: [], fuelups }, '2026-11-30', '2026-12-06')).toBe(63.15);
   });
   it('3. el detalle lista solo los llenados del rango', () => {
     const g = detalleGastos(datos, '2026-12-01', '2026-12-01').gasolina;
     expect(g.map((x) => x.monto)).toEqual([10.55, 10.58]);
-    expect(porDia(datos, '2026-11-30', '2026-12-01').map((x) => x.gasolina)).toEqual([42.02, 21.13]);
   });
   it('5. la meta semanal resta la gasolina pagada en la semana', () => {
     const n = netaMeta(datos, '2026-11-30', '2026-12-06');

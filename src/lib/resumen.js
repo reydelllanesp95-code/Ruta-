@@ -2,6 +2,7 @@
 // deducciones (gasolina pagada el día que se paga, mantenimiento pagado,
 // comida y peajes apuntados) y el neto. Lógica pura; se calcula al mostrar, no se guarda.
 
+import { gasolinaEstimadaDia } from "./gasEstimada.js";
 import { round2, payWeekStart, payWeekEnd, fechaCorta, monthLabel, horasTrabajadas } from "./earnings.js";
 import { deliveryOnly, platformOf, platformLabel, isShift } from "./platforms.js";
 import { horasJornada, horasJornadaEn } from "./jornada.js";
@@ -69,7 +70,10 @@ function pagadoEn(fuelups, desde, hasta) {
   return (fuelups || []).filter((f) => enRango(String(f.fecha), desde, hasta)).reduce((s, f) => s + costoReal(f.costo), 0);
 }
 
+// Un día solo: ESTIMADA por millas (para comparar días; docs/criterios-
+// gasolina-dia-estimada.md). Semana, mes y año: lo pagado.
 export function gasolinaRango(datos, desde, hasta) {
+  if (desde === hasta) return gasolinaEstimadaDia(datos, desde).total;
   return round2(pagadoEn(datos.fuelups, desde, hasta));
 }
 
@@ -136,6 +140,7 @@ export function resumenRango(datos, desde, hasta) {
     neto,
     netoHora: horas > 0 ? round2(neto / horas) : null,
     gasolinaPagada: round2(gasolinaPagada),
+    ...(desde === hasta ? { gasEstimada: gasolinaEstimadaDia(datos, desde) } : {}),
     porApp: [...apps.values()]
       .map((a) => ({ ...a, ganado: round2(a.ganado), horas: round2(a.horas), ganadoHora: a.horas > 0 ? round2(a.ganado / a.horas) : null }))
       .sort((a, b) => b.ganado - a.ganado),

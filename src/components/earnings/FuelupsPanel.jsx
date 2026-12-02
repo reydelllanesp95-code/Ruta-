@@ -18,6 +18,7 @@ export default function FuelupsPanel({ defaultOpen = false, fuelups: allFuelups,
   const fuelups = forVehicle(allFuelups, vehiculo);
   const [fecha, setFecha] = useState(todayISO());
   const [costo, setCosto] = useState("");
+  const [galones, setGalones] = useState("");
   const [error, setError] = useState("");
 
   const avgDias = avgDaysBetweenFillups(fuelups);
@@ -25,10 +26,11 @@ export default function FuelupsPanel({ defaultOpen = false, fuelups: allFuelups,
 
   function add() {
     setError("");
-    const chk = validateFuelup({ costo, fecha }, fuelups);
+    const chk = validateFuelup({ costo, fecha, galones }, fuelups);
     if (!chk.ok) return setError(chk.error);
-    onAdd({ fecha, costo, vehiculo });
+    onAdd({ fecha, costo, vehiculo, galones });
     setCosto("");
+    setGalones("");
   }
 
   const tramos = fillInfoById(fuelups);
@@ -65,6 +67,7 @@ export default function FuelupsPanel({ defaultOpen = false, fuelups: allFuelups,
             <Field label="Fecha" value={fecha} onChange={setFecha} type="date" />
             <Field label="Pagaste $" value={costo} onChange={setCosto} />
           </div>
+          <Field label="Galones (opcional, sale en la bomba: mantiene el precio al día)" value={galones} onChange={setGalones} />
 
           {error && (
             <div className="text-[12.5px] rounded-lg px-2 py-1.5" style={{ backgroundColor: T.redDim, color: T.red }}>
