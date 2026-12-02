@@ -96,7 +96,7 @@ export default function PasteCapture({ routes, vehiculo, onApply, onCancel }) {
       </button>
       {leyendo && <div className="text-[12.5px]" style={{ color: T.textSecondary }}>{leyendo}</div>}
       <div className="text-[12.5px]" style={{ color: T.textSecondary }}>
-        Elige las capturas de una sola app (Ganancias de Flex; Actividad diaria + Estadísticas de Lyft; o Estadísticas de la semana de Uber). Si una no se lee bien, pega su texto (Fotos → icono de texto → «Copiar todo») o corrige aquí y toca «Leer».
+        Elige las capturas de una sola app (Ganancias de Flex; Actividad diaria + Estadísticas de Lyft; o Estadísticas de Uber, una captura por día con su barra marcada). Si una no se lee bien, pega su texto (Fotos → icono de texto → «Copiar todo») o corrige aquí y toca «Leer».
       </div>
       <textarea
         ref={textoRef}
