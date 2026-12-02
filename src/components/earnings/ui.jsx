@@ -1,6 +1,7 @@
 import React from "react";
 import { T } from "../../lib/theme.js";
 import { formatMoney } from "../../lib/earnings.js";
+import { vehicleLabel } from "../../lib/vehicles.js";
 
 // Piezas visuales compartidas por las pestañas nuevas.
 
@@ -69,11 +70,12 @@ export const fechaCortaUI = (f) => `${Number(f.slice(8, 10))} ${MES_CORTO[Number
 
 // Deducciones con cada fila tocable: abre la lista de gastos de esa categoría
 // (`detalle` de detalleGastos).
-export function Deducciones({ d, detalle = null, titulo = "Deducciones" }) {
+// gasEstimada: en un día, la gasolina es millas × $/mi de cada carro.
+export function Deducciones({ d, detalle = null, titulo = "Deducciones", gasEstimada = null }) {
   const [abierta, setAbierta] = React.useState(null);
   const max = Math.max(d.gasolina, d.mantenimiento, d.comida, d.peajes, 1);
   const filas = [
-    ["gasolina", "Gasolina", "(pagada)"],
+    ["gasolina", "Gasolina", gasEstimada ? "(estimada por millas)" : "(pagada)"],
     ["mantenimiento", "Mantenimiento", "(pagado)"],
     ["comida", "Comida", ""],
     ["peajes", "Peajes", ""],
@@ -94,6 +96,20 @@ export function Deducciones({ d, detalle = null, titulo = "Deducciones" }) {
             </button>
             {open && (
               <div className="rounded-lg px-2.5 py-1.5 mb-2" style={{ backgroundColor: T.surfaceRaised }}>
+                {k === "gasolina" && gasEstimada && (
+                  <div className="text-[12px] mb-1.5 space-y-0.5" style={{ color: T.textFaint }}>
+                    {gasEstimada.carros.map((c) => (
+                      <div key={c.vehiculo} className="flex justify-between gap-2">
+                        <span>
+                          {c.millas} mi · {vehicleLabel(c.vehiculo)} × {formatMoney(c.porMilla)}/mi
+                          {c.mpg && c.precio ? ` (${c.mpg.toFixed(1)} mpg, ${formatMoney(c.precio)}/gal)` : ""}
+                        </span>
+                        <span className="gc-code">{formatMoney(c.costo)}</span>
+                      </div>
+                    ))}
+                    <div>Estimado para comparar días. La semana y el mes restan lo pagado. Pagado este día:</div>
+                  </div>
+                )}
                 {items.length === 0 ? (
                   <div className="text-[12.5px] py-1" style={{ color: T.textFaint }}>Nada apuntado.</div>
                 ) : (

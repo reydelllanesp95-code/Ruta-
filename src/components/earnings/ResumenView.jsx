@@ -146,7 +146,7 @@ export default function ResumenView({ datos, startDow, onSaveJornada, meta = nul
         <>
           <NetoHero r={r} netoLabel={esDia ? "Neto del día" : "Neto"} />
           {esDia && <LineaDeTiempo lista={dia.lista} jornadas={(datos.jornadas || []).filter((j) => j.fecha === p.desde)} />}
-          <Deducciones d={r.deducciones} detalle={detalle} titulo={esDia ? "Deducciones del día" : "Deducciones"} />
+          <Deducciones d={r.deducciones} detalle={detalle} titulo={esDia ? "Deducciones del día" : "Deducciones"} gasEstimada={esDia ? r.gasEstimada : null} />
         </>
       )}
 

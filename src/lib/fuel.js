@@ -36,6 +36,11 @@ export function validateFuelup({ galones, odometro, fecha, costo }, fuelups = []
   if (!Number.isFinite(g) || g <= 0) {
     return { ok: false, error: "Los galones deben ser un número mayor que 0." };
   }
+  // $ y galones sin odómetro: sirven para el precio por galón.
+  if (vacio(odometro)) {
+    const c = Number(costo);
+    return Number.isFinite(c) && c > 0 ? { ok: true } : { ok: false, error: "Pon cuánto pagaste." };
+  }
   const o = Number(odometro);
   if (!Number.isFinite(o) || o <= 0) {
     return { ok: false, error: "El odómetro debe ser un número mayor que 0." };

@@ -35,6 +35,7 @@ import {
 } from "../lib/earnings.js";
 import { loadConfig, saveConfig, upsTarifasDe } from "../lib/config.js";
 import { makeFuelup } from "../lib/fuel.js";
+import { costoMilla } from "../lib/gasEstimada.js";
 import { vehicleConfigs, vehicleOf, vehicleLabel, VEHICLE_IDS, VEHICLES } from "../lib/vehicles.js";
 import { makeMaint } from "../lib/maintenance.js";
 import { makeMeal } from "../lib/meals.js";
@@ -259,14 +260,14 @@ export default function Earnings({ tab = "hoy", onTab = () => {} }) {
   // entre los trabajos de cada día (cálculo; lo guardado no cambia).
   const routesVista = useMemo(() => withJornadaMiles(routes, jornadas), [routes, jornadas]);
 
-  // Config de costos POR VEHÍCULO. Ni la gasolina ni el mantenimiento se
-  // restan por turno: se restan en los totales el día que se pagan.
-  // DERIVADO, nunca se persiste.
+  // Config de costos POR VEHÍCULO. Cada turno resta su gasolina ESTIMADA
+  // (millas × $/mi de su carro, de los llenados reales); el mantenimiento
+  // pagado se resta en los totales. DERIVADO, nunca se persiste.
   const vCfgs = useMemo(() => vehicleConfigs(config, fuelups), [config, fuelups]);
   const configFor = useMemo(
     // Mantenimiento: el pagado se resta en los totales, no por turno.
-    () => (r) => ({ ...vCfgs[vehicleOf(r)].config, mpg: 1, gas_price: 0, maintenance_cost_per_mile: 0 }),
-    [vCfgs]
+    () => (r) => ({ ...vCfgs[vehicleOf(r)].config, mpg: 1, gas_price: costoMilla({ fuelups, config }, vehicleOf(r), r.fecha).porMilla, maintenance_cost_per_mile: 0 }),
+    [vCfgs, fuelups, config]
   );
   const effByVehicle = useMemo(
     () => Object.fromEntries(VEHICLE_IDS.map((id) => [id, vCfgs[id].effInfo])),
@@ -460,8 +461,8 @@ export default function Earnings({ tab = "hoy", onTab = () => {} }) {
   const hoy = todayISO();
   const startDow = config.pay_week_start_day;
   const datos = useMemo(
-    () => ({ routes: routesVista, meals, tolls, fuelups, maints, jornadas, configFor }),
-    [routesVista, meals, tolls, fuelups, maints, jornadas, configFor]
+    () => ({ routes: routesVista, meals, tolls, fuelups, maints, jornadas, configFor, config }),
+    [routesVista, meals, tolls, fuelups, maints, jornadas, configFor, config]
   );
   const semanaP = periodo("semana", hoy, startDow);
   const pendientes = useMemo(() => propinasPendientes(routesVista, hoy), [routesVista, hoy]);

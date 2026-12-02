@@ -125,7 +125,8 @@ describe('detalle de gastos (criterio 5 de docs/criterios-pausas-gastos-hoy.md)'
     expect(g.peajes).toEqual([{ fecha: '2025-03-04', monto: 2.5, nota: 'SunPass' }]);
     const dias = porDia(d, '2025-03-03', '2025-03-09');
     expect(dias.find((x) => x.fecha === '2025-03-04')).toEqual({ fecha: '2025-03-04', ganado: 100, gastos: 14.5, gasolina: 0 });
-    expect(dias.find((x) => x.fecha === '2025-03-06').gasolina).toBe(50);
+    // Por día la gasolina es estimada por millas: el 6 no hubo millas → 0.
+    expect(dias.find((x) => x.fecha === '2025-03-06').gasolina).toBe(0);
     expect(dias.find((x) => x.fecha === '2025-03-05').gastos).toBe(30);
   });
 });
