@@ -2,7 +2,8 @@
 // y los idiomas se sirven desde la web de RUTA; las fotos no salen del móvil.
 // Solo para el navegador (usa canvas y web workers).
 
-import { readCapture } from "./captura.js";
+import { readCapture, isUberText, parseUberText, readUberCaptures } from "./captura.js";
+import { columnaMarcada } from "./uberBarra.js";
 
 const BASE = import.meta.env.BASE_URL;
 
@@ -75,6 +76,47 @@ async function preparar(file, umbral, escala = 2) {
   return c;
 }
 
+// Día marcado en la gráfica de Uber (0 … 6) o null.
+async function diaMarcadoUber(file) {
+  const bmp = await createImageBitmap(file);
+  const c = document.createElement("canvas");
+  c.width = bmp.width;
+  c.height = bmp.height;
+  const ctx = c.getContext("2d", { willReadFrequently: true });
+  ctx.drawImage(bmp, 0, 0);
+  return columnaMarcada(ctx.getImageData(0, 0, c.width, c.height).data, c.width, c.height);
+}
+
+// Uber: cada foto es un día (el de la barra marcada). Se lee cada una por
+// separado y, si no cuadra, se prueba otra forma de preparar esa foto.
+async function leerUber(worker, files, textosPrimero, routes, onProgress) {
+  const lecturas = [];
+  for (const [i, f] of [...files].entries()) {
+    const diaIdx = await conPaso(`ver el día marcado en la foto ${i + 1}`, () => diaMarcadoUber(f));
+    let lectura = { text: textosPrimero[i], diaIdx };
+    for (const [n, intento] of INTENTOS.entries()) {
+      if (n === 0) {
+        if (parseUberText(lectura.text, new Date(), diaIdx).ok) break;
+        continue;
+      }
+      onProgress(`Leyendo captura ${i + 1} de ${files.length} (intento ${n + 1})…`);
+      await worker.setParameters({ tessedit_pageseg_mode: intento.psm });
+      const lienzo = await conPaso(`preparar la foto ${i + 1}`, () => preparar(f, intento.umbral, intento.escala));
+      const { data } = await conTiempo(conPaso(`leer la foto ${i + 1}`, () => worker.recognize(lienzo)), 90, `leer la foto ${i + 1}`);
+      if (parseUberText(data.text, new Date(), diaIdx).ok) {
+        lectura = { text: data.text, diaIdx };
+        break;
+      }
+    }
+    lecturas.push(lectura);
+  }
+  await worker.setParameters({ tessedit_pageseg_mode: INTENTOS[0].psm });
+  const r = readUberCaptures(lecturas, routes);
+  const text = lecturas.map((l) => l.text).join("\n");
+  if (r.ok) return { ...r, text };
+  return { ...r, text, error: `${r.error} Pega el texto de esa captura o corrige el número aquí abajo y toca «Leer».` };
+}
+
 // files: fotos elegidas. onProgress(texto). Devuelve lo mismo que readCapture
 // más `text` (lo leído, para que Rey lo vea y pueda corregirlo).
 export async function readCaptureImages(files, routes, onProgress = () => {}) {
@@ -92,6 +134,7 @@ export async function readCaptureImages(files, routes, onProgress = () => {}) {
       textos.push(data.text);
     }
     const text = textos.join("\n");
+    if (n === 0 && isUberText(text)) return leerUber(worker, files, textos, routes, onProgress);
     leidos.push(text);
     // Si esta lectura cuadra el dinero pero perdió el «Tiempo reservado», se
     // toma de otra lectura de las mismas fotos.

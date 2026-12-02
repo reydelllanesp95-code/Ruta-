@@ -503,7 +503,10 @@ export function applyLyftPlan(routes, plan, { vehiculo } = {}) {
   return next;
 }
 
-// ---- Uber (pantalla «Estadísticas» de Ganancias: totales de la SEMANA) ----
+// ---- Uber (pantalla «Estadísticas» de Ganancias) ----
+// La pantalla tiene la semana arriba («30 nov - 7 dic») y una barra por día;
+// los números son DEL DÍA de la barra marcada en azul. Qué barra está marcada
+// no sale en el texto: lo dice la foto (diaMarcadoUber en ocr.js).
 
 export function isUberText(text) {
   return /\buber\b|tarifa neta|monto propina|ganancias totales/i.test(String(text || ""));
@@ -515,44 +518,85 @@ function isoMasDias(iso, n) {
   return `${f.getFullYear()}-${String(f.getMonth() + 1).padStart(2, "0")}-${String(f.getDate()).padStart(2, "0")}`;
 }
 
-// Devuelve { ok, semana: { desde, hasta }, pago, propina, total, horas, viajes, avisos } o { ok: false, error }.
-// Uber siempre pone centavos en el desglose: un «$500» sin centavos es mala lectura.
-export function parseUberText(text, today = new Date()) {
+const digitos = (s) => String(s || "").replace(/\D/g, "");
+const cifras = (v) => digitos(v.toFixed(2));
+
+// Una línea del desglose: { valor, crudo }. valor = importe con centavos o null;
+// crudo = las cifras que leyó el lector en esa línea (para comprobar deducciones).
+function lineaUber(t, etiqueta) {
+  const m = t.match(new RegExp(etiqueta + "[^\\n\\d$]{0,20}([$\\d][\\d,.\\s]{0,9})"));
+  if (!m) return { valor: null, crudo: "" };
+  const ok = m[1].match(/^\$\s*([\d,]+\.\d{2})\b/);
+  return { valor: ok ? money(ok[1]) : null, crudo: digitos(m[1]) };
+}
+
+// Devuelve { ok, fecha, diaConocido, pago, propina, total, horas, viajes, avisos } o { ok: false, error }.
+// diaIdx: 0 (primer día de la semana) … 6, o null si no se sabe qué barra está marcada.
+export function parseUberText(text, today = new Date(), diaIdx = null) {
   const t = normalize(text);
   const rango = t.match(/(\d{1,2})\s*([a-z]{3})[a-z]*\.?\s*[-–—]\s*(\d{1,2})\s*([a-z]{3})[a-z]*/);
   const m1 = rango && MESES[rango[2]];
   if (!m1) return { ok: false, error: "No encontré la semana de Uber (p. ej. «30 nov - 7 dic»)." };
   const desde = `${inferYear(m1, Number(rango[1]), today)}-${String(m1).padStart(2, "0")}-${String(Number(rango[1])).padStart(2, "0")}`;
-  const linea = (re) => {
-    const m = t.match(new RegExp(re + "[^$\\d]{0,20}\\$\\s*([\\d,]+\\.\\d{2})"));
-    return m ? money(m[1]) : null;
-  };
-  let neta = linea("tarifa neta");
-  let incentivos = linea("incentivos") ?? 0;
-  let propina = linea("(?:monto (?:de )?)?propinas?") ?? 0;
-  let total = linea("ganancias totales");
-  // Si el lector separa las etiquetas de los importes (columnas), se toman en
-  // el orden del desglose: tarifa, incentivos, propina, total.
-  const cuadra = () => neta != null && total != null && round2(neta + incentivos + propina) === total;
-  if (!cuadra()) {
+  const hasta = isoMasDias(desde, 6);
+  const L = [
+    lineaUber(t, "tarifa neta"),
+    lineaUber(t, "incentivos"),
+    lineaUber(t, "(?:monto (?:de )?)?propinas?"),
+    lineaUber(t, "ganancias totales"),
+  ];
+  // Sin línea de incentivos o de propina en la pantalla = $0.
+  if (!/incentivos/.test(t)) L[1] = { valor: 0, crudo: "0" };
+  if (!/propina/.test(t)) L[2] = { valor: 0, crudo: "0" };
+  let v = L.map((x) => x.valor);
+  const cuadra = (a) => a.every((x) => x != null && x >= 0) && round2(a[0] + a[1] + a[2]) === a[3];
+  if (!cuadra(v)) {
+    // Importes en columna aparte (el lector separa etiqueta e importe).
     const tras = t.slice(Math.max(0, t.indexOf("desglose")));
     const imps = [...tras.matchAll(/\$\s*([\d,]+\.\d{2})/g)].map((m) => money(m[1]));
-    if (imps.length === 4 && round2(imps[0] + imps[1] + imps[2]) === imps[3]) [neta, incentivos, propina, total] = imps;
+    if (imps.length === 4 && cuadra(imps)) v = imps;
   }
-  if (!cuadra()) {
+  // Líneas sin punto («$200» → 2.00, «$1001» → 10.01): candidato a revisar.
+  const sinPunto = L.map((x, i) => (v[i] != null ? v[i] : x.crudo ? round2(Number(x.crudo) / 100) : null));
+  if (!cuadra(v) && cuadra(sinPunto)) v = sinPunto;
+  if (!cuadra(v)) {
+    // Una sola línea mal leída: se deduce de las otras tres, pero solo si sus
+    // cifras están en lo que leyó el lector («87000» contiene 70.00 → «7000»).
+    for (let i = 0; i < 4 && !cuadra(v); i++) {
+      const o = sinPunto.map((x, j) => (j === i ? null : x));
+      if (o.some((x, j) => j !== i && x == null)) continue;
+      const ded = i === 3 ? round2(o[0] + o[1] + o[2]) : round2(o[3] - o.reduce((s, x, j) => (j === i || j === 3 ? s : s + x), 0));
+      if (ded >= 0 && L[i].crudo && L[i].crudo.includes(cifras(ded))) {
+        o[i] = ded;
+        if (cuadra(o)) v = o;
+      }
+    }
+  }
+  const [neta, incentivos, propina, total] = v;
+  if (!cuadra(v)) {
     return {
       ok: false,
-      error: `Uber: tarifa $${neta ?? "?"} + incentivos $${incentivos} + propina $${propina} no da el total $${total ?? "?"}; no lo puse.`,
+      error: `Uber: tarifa $${neta ?? "?"} + incentivos $${incentivos ?? "?"} + propina $${propina ?? "?"} no da el total $${total ?? "?"}; no lo puse.`,
     };
   }
   const con = t.match(/conectado[\s\S]{0,30}?(?:(\d+)\s*h)?\s*(?:(\d+)\s*m(?:in)?\b)/);
   const horas = con ? round2(Number(con[1] || 0) + Number(con[2] || 0) / 60) : null;
   const vj = t.match(/conectado[\s\S]{0,30}?\d+\s*m(?:in)?\b\s+(\d{1,3})\b/) || t.match(/viajes\s+(\d{1,3})\b/);
   const avisos = [];
-  if (horas == null) avisos.push("Uber: no leí el tiempo conectado; las horas se quedan como estaban.");
+  const hoy = todayISO(today);
+  let fecha;
+  const diaConocido = Number.isInteger(diaIdx) && diaIdx >= 0 && diaIdx <= 6;
+  if (diaConocido) fecha = isoMasDias(desde, diaIdx);
+  else {
+    fecha = hoy >= desde && hoy <= hasta ? hoy : hasta;
+    avisos.push(`Uber: no vi qué día estaba marcado en la gráfica; lo puse el ${fechaCortaISO(fecha)}. Si fue otro día, cámbialo editando el turno.`);
+  }
+  if (horas == null) avisos.push(`Uber ${fechaCortaISO(fecha)}: no leí el tiempo conectado; las horas se quedan como estaban.`);
   return {
     ok: true,
-    semana: { desde, hasta: isoMasDias(desde, 6) },
+    fecha,
+    diaConocido,
+    semana: { desde, hasta },
     pago: round2(neta + incentivos),
     propina,
     total,
@@ -562,49 +606,54 @@ export function parseUberText(text, today = new Date()) {
   };
 }
 
-// La captura es la semana entera: a un día le toca la semana menos lo de Uber
-// que ya está en los OTROS días de esa semana. Ese día es hoy si cae en la
-// semana; si no, el último día con Uber de esa semana, o el domingo.
-export function planUberImport(sem, routes, today = new Date()) {
-  const hoy = todayISO(today);
-  const { desde, hasta } = sem.semana;
-  const enSemana = (routes || []).filter((r) => isShift(r) && r.plataforma === "uber" && r.fecha >= desde && r.fecha <= hasta);
+// dias: lecturas de parseUberText que salieron bien (una por captura).
+// Un registro de Uber por día; si ya existe, se actualiza (no se suma).
+export function planUberImport(dias, routes) {
+  const uber = (routes || []).filter((r) => isShift(r) && r.plataforma === "uber");
+  const porFecha = new Map();
   const avisos = [];
-  let fecha;
-  if (hoy >= desde && hoy <= hasta) fecha = hoy;
-  else {
-    fecha = enSemana.map((r) => r.fecha).sort().at(-1) || hasta;
-    avisos.push(`Uber: esa semana ya pasó y la captura no dice el día; lo puse el ${fechaCortaISO(fecha)}. Si fue otro día, cámbialo editando el turno.`);
+  for (const d of dias) {
+    if (porFecha.has(d.fecha) && porFecha.get(d.fecha).total !== d.total) {
+      avisos.push(`Uber ${fechaCortaISO(d.fecha)}: hay dos capturas de ese día con totales distintos; usé la última ($${d.total}).`);
+    }
+    porFecha.set(d.fecha, d);
   }
-  const otros = enSemana.filter((r) => r.fecha !== fecha);
-  const sumar = (f) => round2(otros.reduce((s, r) => s + (Number(f(r)) || 0), 0));
-  const pago = round2(sem.pago - sumar((r) => r.pagoBase));
-  const propina = round2(sem.propina - sumar((r) => r.propina));
-  const horas = sem.horas == null ? null : round2(sem.horas - sumar((r) => r.horas));
-  const total = sem.total;
-  if (pago < 0 || propina < 0 || (horas != null && horas < 0)) {
-    avisos.push(`Uber: lo que ya tienes apuntado esta semana pasa de lo que dice la captura ($${total}); no puse nada. Revisa los turnos de Uber de esa semana.`);
-    return { cambios: [], sinCambios: 0, total, avisos };
+  const cambios = [];
+  let sinCambios = 0;
+  for (const d of porFecha.values()) {
+    const nota = `Uber${d.viajes != null ? `: ${d.viajes} viaje(s)` : ""} (desde captura)`;
+    const base = { plataforma: "uber", fecha: d.fecha, horas: d.horas, horasFuente: d.horas == null ? null : "tiempo conectado", viajes: d.viajes };
+    const r = uber.find((x) => x.fecha === d.fecha);
+    if (!r) {
+      cambios.push({ tipo: "nuevo", ...base, horario: "", pago: d.pago, propina: d.propina, nota });
+      continue;
+    }
+    const antes = { pago: round2(r.pagoBase || 0), propina: round2(r.propina || 0) };
+    if (antes.pago === d.pago && antes.propina === d.propina && (d.horas == null || r.horas === d.horas)) {
+      sinCambios += 1;
+      continue;
+    }
+    cambios.push({ tipo: "actualizar", ...base, routeId: r.id, bloques: [{ idx: 0, horario: "día", antes, despues: { pago: d.pago, propina: d.propina } }] });
   }
-  const viajesOtros = otros.reduce((s, r) => s + (Number(r.viajesUber) || 0), 0);
-  const viajes = sem.viajes == null ? null : Math.max(0, sem.viajes - viajesOtros);
-  const nota = `Uber${viajes != null ? `: ${viajes} viaje(s)` : ""} (desde captura)`;
-  const r = enSemana.find((x) => x.fecha === fecha);
-  const base = { plataforma: "uber", fecha, horas, horasFuente: horas == null ? null : "tiempo conectado", viajes };
-  if (!r) {
-    if (pago === 0 && propina === 0) return { cambios: [], sinCambios: 1, total, avisos };
-    return { cambios: [{ tipo: "nuevo", ...base, horario: "", pago, propina, nota }], sinCambios: 0, total, avisos };
+  cambios.sort((a, b) => a.fecha.localeCompare(b.fecha));
+  return { cambios, sinCambios, total: round2([...porFecha.values()].reduce((s, d) => s + d.total, 0)), avisos };
+}
+
+// lecturas: [{ text, diaIdx }] (una por captura). Mismo formato que readCapture.
+export function readUberCaptures(lecturas, routes, today = new Date()) {
+  const dias = [];
+  const avisos = [];
+  for (const l of lecturas) {
+    const r = parseUberText(l.text, today, l.diaIdx);
+    if (r.ok) {
+      dias.push(r);
+      avisos.push(...r.avisos);
+    } else avisos.push(r.error);
   }
-  const antes = { pago: round2(r.pagoBase || 0), propina: round2(r.propina || 0) };
-  if (antes.pago === pago && antes.propina === propina && (horas == null || r.horas === horas)) {
-    return { cambios: [], sinCambios: 1, total, avisos };
-  }
-  return {
-    cambios: [{ tipo: "actualizar", ...base, routeId: r.id, bloques: [{ idx: 0, horario: "día", antes, despues: { pago, propina } }] }],
-    sinCambios: 0,
-    total,
-    avisos,
-  };
+  if (!dias.length) return { ok: false, error: avisos[0], avisos };
+  const plan = planUberImport(dias, routes);
+  avisos.push(...plan.avisos);
+  return { ok: true, plataforma: "uber", plan, avisos, graves: graves(avisos), leidos: dias.length };
 }
 
 export function applyUberPlan(routes, plan, { vehiculo } = {}) {
@@ -636,14 +685,7 @@ function graves(avisos = []) {
 
 // Un solo punto de entrada para la pantalla: decide Uber, Lyft o Flex.
 export function readCapture(text, routes, today = new Date(), extra = []) {
-  if (isUberText(text)) {
-    const r = parseUberText(text, today);
-    if (!r.ok) return { ...r, avisos: [r.error] };
-    const plan = planUberImport(r, routes, today);
-    const avisos = [...r.avisos, ...plan.avisos];
-    if (!plan.cambios.length && !plan.sinCambios) return { ok: false, error: avisos.at(-1), avisos };
-    return { ok: true, plataforma: "uber", plan, avisos, graves: graves(avisos), leidos: 1 };
-  }
+  if (isUberText(text)) return readUberCaptures([{ text, diaIdx: null }], routes, today);
   if (isLyftText(text)) {
     const r = parseLyftText(text, today, extra);
     if (!r.ok) return r;
