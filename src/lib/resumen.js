@@ -1,5 +1,5 @@
 // Resúmenes por periodo (semana de pago, mes, año) y por día: lo ganado, las
-// deducciones (gasolina pagada repartida por millas, mantenimiento pagado,
+// deducciones (gasolina pagada el día que se paga, mantenimiento pagado,
 // comida y peajes apuntados) y el neto. Lógica pura; se calcula al mostrar, no se guarda.
 
 import { round2, payWeekStart, payWeekEnd, fechaCorta, monthLabel, horasTrabajadas } from "./earnings.js";
@@ -61,48 +61,16 @@ function costoReal(v) {
   return v != null && v !== "" && Number.isFinite(n) && n > 0 ? n : 0;
 }
 
-// Gasolina: lo pagado cada semana (lunes→domingo) se reparte entre sus días
-// según las millas de reparto; una semana sin millas, a partes iguales por día.
-const SEMANA_GAS = 1; // lunes
-
+// Gasolina: se cuenta el día que se paga, como cualquier otro gasto, y se
+// acumula en la semana y el mes. No se reparte por millas: Rey apunta la de
+// los dos carros y también los usa fuera del trabajo
+// (docs/criterios-gasolina-dia-pagado.md).
 function pagadoEn(fuelups, desde, hasta) {
   return (fuelups || []).filter((f) => enRango(String(f.fecha), desde, hasta)).reduce((s, f) => s + costoReal(f.costo), 0);
 }
 
-function millasEn(routes, desde, hasta) {
-  return deliveryOnly(routes || [])
-    .filter((r) => enRango(r.fecha, desde, hasta))
-    .reduce((s, r) => s + (Number(r.millas) > 0 ? Number(r.millas) : 0), 0);
-}
-
 export function gasolinaRango(datos, desde, hasta) {
-  const { routes = [], fuelups = [] } = datos;
-  let total = 0;
-  let p = periodo("semana", desde, SEMANA_GAS);
-  while (p.desde <= hasta) {
-    const pagado = pagadoEn(fuelups, p.desde, p.hasta);
-    if (pagado > 0) {
-      const a = desde > p.desde ? desde : p.desde;
-      const b = hasta < p.hasta ? hasta : p.hasta;
-      const mSemana = millasEn(routes, p.desde, p.hasta);
-      if (mSemana > 0) total += (pagado * millasEn(routes, a, b)) / mSemana;
-      else {
-        let dias = 0;
-        for (let d = a; d <= b; d = addDays(d, 1)) dias++;
-        total += (pagado * dias) / 7;
-      }
-    }
-    p = periodo("semana", addDays(p.desde, 7), SEMANA_GAS);
-  }
-  return round2(total);
-}
-
-// $ de gasolina por milla de la semana de `fecha` (pagado ÷ millas de
-// reparto); 0 si esa semana no tiene millas.
-export function gasPorMilla(datos, fecha) {
-  const p = periodo("semana", fecha, SEMANA_GAS);
-  const m = millasEn(datos.routes, p.desde, p.hasta);
-  return m > 0 ? pagadoEn(datos.fuelups, p.desde, p.hasta) / m : 0;
+  return round2(pagadoEn(datos.fuelups, desde, hasta));
 }
 
 // datos: { routes (con millas de jornada ya repartidas), meals, tolls,
@@ -242,28 +210,24 @@ export function promedioDia(datos, fecha, semanas = 4) {
 }
 
 // Detalle de gastos de un rango para poder abrir cada categoría: cada gasto
-// con fecha, monto y nota. La gasolina muestra lo pagado en las semanas
-// (lunes→domingo) que tocan el rango, porque se reparte por millas.
+// con fecha, monto y nota.
 export function detalleGastos(datos, desde, hasta) {
   const { fuelups = [], maints = [], meals = [], tolls = [] } = datos;
-  const gDesde = periodo("semana", desde, SEMANA_GAS).desde;
-  const gHasta = periodo("semana", hasta, SEMANA_GAS).hasta;
   const lista = (xs, campo, nota, a = desde, b = hasta) =>
     xs
       .filter((x) => enRango(String(x.fecha), a, b) && costoReal(x[campo]) > 0)
       .map((x) => ({ fecha: String(x.fecha), monto: round2(costoReal(x[campo])), nota: nota(x) }))
       .sort((x, y) => x.fecha.localeCompare(y.fecha));
   return {
-    gasolina: lista(fuelups, "costo", (x) => (x.vehiculo === "tucson" ? "Tucson" : x.vehiculo === "kia" ? "Kia" : ""), gDesde, gHasta),
-    gasolinaSemanas: { desde: gDesde, hasta: gHasta },
+    gasolina: lista(fuelups, "costo", (x) => (x.vehiculo === "tucson" ? "Tucson" : x.vehiculo === "kia" ? "Kia" : "")),
     mantenimiento: lista(maints, "costo", (x) => MAINT_TYPE_LABELS[x.tipo] || x.tipo || ""),
     comida: lista(meals, "costo", (x) => x.nota || MEAL_TYPE_LABELS[x.tipo] || ""),
     peajes: lista(tolls, "monto", (x) => x.lugar || (x.agencia === "epass" ? "E-PASS" : x.agencia === "otro" ? "Peaje" : "SunPass")),
   };
 }
 
-// Por día del rango: ganado de reparto y gastos apuntados ese día (sin la
-// gasolina, que va por semana).
+// Por día del rango: ganado de reparto, gastos apuntados ese día y la
+// gasolina pagada ese día.
 export function porDia(datos, desde, hasta) {
   const out = [];
   for (let d = desde; d <= hasta; d = addDays(d, 1)) {
