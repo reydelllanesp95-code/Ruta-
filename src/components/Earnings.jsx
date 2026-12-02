@@ -59,7 +59,7 @@ import { MetaSemanaCard, DeudaAjustes, SaldoForm } from "./earnings/MetaV2.jsx";
 import { HoyLlevas, FilaCapturas, Pendientes } from "./earnings/HoyCards.jsx";
 import { resumenHoy } from "../lib/hoy.js";
 import { netaMeta, umbralesDe, estadoSemana, fondoColchon, planDeuda, compensacion, hitosNuevos, marcarAvisados, TEXTO_AVISO, MENSAJE_FONDO_LLENO, sanitizeDeudas } from "../lib/meta.js";
-import { periodo, resumenRango, propinasPendientes, filasAño, addDays, gasPorMilla } from "../lib/resumen.js";
+import { periodo, resumenRango, propinasPendientes, filasAño, addDays } from "../lib/resumen.js";
 import { withJornadaMiles, openJornada } from "../lib/jornada.js";
 import {
   makeShift,
@@ -259,14 +259,14 @@ export default function Earnings({ tab = "hoy", onTab = () => {} }) {
   // entre los trabajos de cada día (cálculo; lo guardado no cambia).
   const routesVista = useMemo(() => withJornadaMiles(routes, jornadas), [routes, jornadas]);
 
-  // Config de costos POR VEHÍCULO (mantenimiento/milla). La gasolina es la
-  // PAGADA: $ por milla de la semana de cada registro (pagado ÷ millas de
-  // reparto). DERIVADO, nunca se persiste.
+  // Config de costos POR VEHÍCULO. Ni la gasolina ni el mantenimiento se
+  // restan por turno: se restan en los totales el día que se pagan.
+  // DERIVADO, nunca se persiste.
   const vCfgs = useMemo(() => vehicleConfigs(config, fuelups), [config, fuelups]);
   const configFor = useMemo(
     // Mantenimiento: el pagado se resta en los totales, no por turno.
-    () => (r) => ({ ...vCfgs[vehicleOf(r)].config, mpg: 1, gas_price: gasPorMilla({ routes: routesVista, fuelups }, r.fecha), maintenance_cost_per_mile: 0 }),
-    [vCfgs, routesVista, fuelups]
+    () => (r) => ({ ...vCfgs[vehicleOf(r)].config, mpg: 1, gas_price: 0, maintenance_cost_per_mile: 0 }),
+    [vCfgs]
   );
   const effByVehicle = useMemo(
     () => Object.fromEntries(VEHICLE_IDS.map((id) => [id, vCfgs[id].effInfo])),

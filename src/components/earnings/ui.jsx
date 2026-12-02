@@ -73,7 +73,7 @@ export function Deducciones({ d, detalle = null, titulo = "Deducciones" }) {
   const [abierta, setAbierta] = React.useState(null);
   const max = Math.max(d.gasolina, d.mantenimiento, d.comida, d.peajes, 1);
   const filas = [
-    ["gasolina", "Gasolina", "(pagada, repartida por millas)"],
+    ["gasolina", "Gasolina", "(pagada)"],
     ["mantenimiento", "Mantenimiento", "(pagado)"],
     ["comida", "Comida", ""],
     ["peajes", "Peajes", ""],
@@ -94,11 +94,6 @@ export function Deducciones({ d, detalle = null, titulo = "Deducciones" }) {
             </button>
             {open && (
               <div className="rounded-lg px-2.5 py-1.5 mb-2" style={{ backgroundColor: T.surfaceRaised }}>
-                {k === "gasolina" && (
-                  <div className="text-[11.5px] mb-1" style={{ color: T.textFaint }}>
-                    Pagado en la(s) semana(s) {fechaCortaUI(detalle.gasolinaSemanas.desde)} – {fechaCortaUI(detalle.gasolinaSemanas.hasta)}; aquí se resta la parte de estas millas.
-                  </div>
-                )}
                 {items.length === 0 ? (
                   <div className="text-[12.5px] py-1" style={{ color: T.textFaint }}>Nada apuntado.</div>
                 ) : (

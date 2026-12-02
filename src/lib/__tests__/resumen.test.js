@@ -37,14 +37,14 @@ describe('resumenRango', () => {
     const r = resumenRango(datos, '2025-03-08', '2025-03-14');
     expect(r.ganado).toBe(85);
     expect(r.millas).toBe(70);
-    // Gasolina PAGADA (decisión de Rey, 24-nov-2026): $30 de la semana lun 3–dom 9,
-    // que tiene 110 mi de reparto; a este rango le tocan 70 → 30·70/110 = 19.09.
+    // Gasolina PAGADA el día que se paga (decisión de Rey, 2-dic-2026): el
+    // llenado de $30 del 9 cae en este rango → 30.
     // Mantenimiento PAGADO (decisión de Rey, 24-nov-2026): el de feb no cae en esta semana → 0.
     // comida 7.5; peajes 2.25
-    expect(r.deducciones).toEqual({ gasolina: 19.09, mantenimiento: 0, comida: 7.5, peajes: 2.25, total: 28.84 });
-    expect(r.neto).toBe(56.16);
+    expect(r.deducciones).toEqual({ gasolina: 30, mantenimiento: 0, comida: 7.5, peajes: 2.25, total: 39.75 });
+    expect(r.neto).toBe(45.25);
     expect(r.horas).toBe(3);
-    expect(r.netoHora).toBe(18.72);
+    expect(r.netoHora).toBe(15.08);
     expect(r.gasolinaPagada).toBe(30);
     expect(r.porApp.map((a) => [a.plataforma, a.ganado])).toEqual([['flex', 50], ['lyft', 35]]);
   });
@@ -52,7 +52,7 @@ describe('resumenRango', () => {
     const p = periodo('semana', '2025-03-10', 6);
     const r = resumenPeriodo(datos, p, 6, 3);
     expect(r.anterior.ganado).toBe(40);
-    expect(r.serie.map((s) => s.neto)).toEqual([0, 29.09, 56.16]); // 40 − 30·40/110
+    expect(r.serie.map((s) => s.neto)).toEqual([0, 40, 45.25]); // la semana anterior no pagó gasolina
     expect(resumenRango(datos, '2025-02-01', '2025-02-28').deducciones.mantenimiento).toBe(60); // pagado en feb
   });
   it('día: registros en orden, incluida la limpieza', () => {
@@ -108,7 +108,7 @@ describe('día en Resumen', () => {
 });
 
 describe('detalle de gastos (criterio 5 de docs/criterios-pausas-gastos-hoy.md)', () => {
-  it('lista cada gasto por categoría y la gasolina de las semanas lun–dom del rango', async () => {
+  it('lista cada gasto por categoría, la gasolina también solo la del rango', async () => {
     const { detalleGastos, porDia } = await import('../resumen.js');
     const d = {
       routes: [t('2025-03-04', 'flex', 100, 0, 60)],
@@ -118,12 +118,14 @@ describe('detalle de gastos (criterio 5 de docs/criterios-pausas-gastos-hoy.md)'
       tolls: [{ fecha: '2025-03-04', monto: 2.5, agencia: 'sunpass', lugar: '' }],
     };
     const g = detalleGastos(d, '2025-03-04', '2025-03-04');
-    expect(g.gasolina).toEqual([{ fecha: '2025-03-06', monto: 50, nota: 'Kia' }]); // semana 3–9
+    expect(g.gasolina).toEqual([]); // el 4 no se echó gasolina
+    expect(detalleGastos(d, '2025-03-03', '2025-03-09').gasolina).toEqual([{ fecha: '2025-03-06', monto: 50, nota: 'Kia' }]);
     expect(g.mantenimiento).toEqual([]);
     expect(g.comida).toEqual([{ fecha: '2025-03-04', monto: 12, nota: 'Almuerzo' }]);
     expect(g.peajes).toEqual([{ fecha: '2025-03-04', monto: 2.5, nota: 'SunPass' }]);
     const dias = porDia(d, '2025-03-03', '2025-03-09');
-    expect(dias.find((x) => x.fecha === '2025-03-04')).toEqual({ fecha: '2025-03-04', ganado: 100, gastos: 14.5, gasolina: 50 });
+    expect(dias.find((x) => x.fecha === '2025-03-04')).toEqual({ fecha: '2025-03-04', ganado: 100, gastos: 14.5, gasolina: 0 });
+    expect(dias.find((x) => x.fecha === '2025-03-06').gasolina).toBe(50);
     expect(dias.find((x) => x.fecha === '2025-03-05').gastos).toBe(30);
   });
 });
