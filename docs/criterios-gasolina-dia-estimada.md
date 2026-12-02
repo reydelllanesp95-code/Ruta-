@@ -32,3 +32,10 @@ Criterios (se fijan ANTES de programar; no se tocan tras ver resultados):
 8. Tests y build en verde; en navegador tamaño iPhone, con el respaldo real
    de Rey importado, el día 1 dic muestra gasolina estimada $12.03 y la
    semana $63.15, sin errores de JavaScript.
+
+## Aclaración posterior (aprobada por Rey, 2-dic-2026)
+
+Los criterios 3 y 8 decían $12.03. Ese número lo calculé al escribir el
+criterio con valores redondeados (27.0 mpg y $3.494/gal). Con los valores
+exactos que usa la app (27.04 mpg y $3.4939/gal) da $12.02. Rey aprobó
+aceptar $12.02. El resto del criterio no cambia.
