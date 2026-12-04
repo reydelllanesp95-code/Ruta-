@@ -66,7 +66,7 @@ export default function ShiftCard({ route, config, locales = [], onSave, onDelet
           )}
           {route.ups && (
             <div className="text-[12px] mt-0.5" style={{ color: T.textFaint }}>
-              {formatMoney(route.ups.brutoHoras)} horas − {formatMoney(route.ups.retenido)} impuestos ({route.ups.retencionPct} %) + {formatMoney(route.ups.reembolso)} millas
+              {formatMoney(route.ups.brutoHoras)} horas{route.ups.horasExtra > 0 ? ` (incl. ${formatMoney(route.ups.brutoExtra)} overtime, ${route.ups.horasExtra} h)` : ""} − {formatMoney(route.ups.retenido)} impuestos ({route.ups.retencionPct} %) + {formatMoney(route.ups.reembolso)} millas
             </div>
           )}
           {route.propina > 0 && (

@@ -37,13 +37,34 @@ export function isUps(route) {
   return Boolean(route && route.plataforma === "ups");
 }
 
-// Pago de un turno UPS: las horas pagan impuestos; las millas son reembolso.
-// tarifas: { hora, milla, retencionPct }. Devuelve los montos ya redondeados.
+// Overtime de UPS: lo que pase de 8 h en el turno se paga a tiempo y medio.
+export const UPS_HORAS_NORMALES = 8;
+export const UPS_FACTOR_EXTRA = 1.5;
+
+// Pago de un turno UPS: las horas (normales + overtime) pagan impuestos; las
+// millas son reembolso. tarifas: { hora, milla, retencionPct }. Montos redondeados.
 export function upsPay(horas, millas, tarifas) {
-  const brutoHoras = round2(horas * tarifas.hora);
+  const horasExtra = round2(Math.max(0, horas - UPS_HORAS_NORMALES));
+  const horasNormales = round2(horas - horasExtra);
+  const brutoNormal = round2(horasNormales * tarifas.hora);
+  const brutoExtra = round2(horasExtra * tarifas.hora * UPS_FACTOR_EXTRA);
+  const brutoHoras = round2(brutoNormal + brutoExtra);
   const retenido = round2((brutoHoras * tarifas.retencionPct) / 100);
   const reembolso = round2(millas * tarifas.milla);
-  return { brutoHoras, retenido, reembolso, neto: round2(brutoHoras - retenido + reembolso) };
+  return {
+    horasNormales, horasExtra, brutoNormal, brutoExtra,
+    brutoHoras, retenido, reembolso, neto: round2(brutoHoras - retenido + reembolso),
+  };
+}
+
+// Recalcula el pago de un turno UPS guardado con sus tarifas congeladas.
+// Lo usa la migración que mete el overtime en turnos viejos de más de 8 h.
+export function recalcUpsRoute(route) {
+  if (!route || !route.ups || !(Number(route.ups.horasPagadas) > UPS_HORAS_NORMALES)) return route;
+  const u = route.ups;
+  const tarifas = { hora: Number(u.hora), milla: Number(u.milla), retencionPct: Number(u.retencionPct) };
+  const ups = { ...u, ...upsPay(Number(u.horasPagadas), Number(u.millasPagadas) || 0, tarifas) };
+  return { ...route, ups, pagoBase: ups.neto, ganancia: ups.neto };
 }
 
 function upsTarifasValidas(t) {

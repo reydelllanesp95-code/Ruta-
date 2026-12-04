@@ -5,7 +5,7 @@ export const TARIFA_DEFAULT = 1.7;
 
 // Versión del esquema de datos persistido. Subir al cambiar la forma de los
 // datos y agregar la migración correspondiente en storage.js. [Aud 12]
-export const SCHEMA_VERSION = 2; // 2: meta semanal v2 (24-nov-2026)
+export const SCHEMA_VERSION = 3; // 2: meta semanal v2 (24-nov-2026); 3: overtime UPS (3-dic-2026)
 
 // Claves de localStorage. Cada una es un blob independiente. NO duplicar datos.
 export const KEY_CODES = "gate_codes_v3"; // directorio de códigos (existente)
