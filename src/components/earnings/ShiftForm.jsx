@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Save, X, Trash2 } from "lucide-react";
 import { T } from "../../lib/theme.js";
 import { todayISO } from "../../lib/earnings.js";
-import { SHIFT_PLATFORMS, platformLabel, validateShift, hoursBetween, upsPay } from "../../lib/platforms.js";
+import { SHIFT_PLATFORMS, platformLabel, validateShift, hoursBetween, upsPay, UPS_FACTOR_EXTRA } from "../../lib/platforms.js";
 import { formatMoney } from "../../lib/earnings.js";
 import VehiclePicker from "./VehiclePicker.jsx";
 import OdometerWheel from "./OdometerWheel.jsx";
@@ -304,7 +304,10 @@ export default function ShiftForm({
 
       {upsPreview && (
         <div className="rounded-lg p-3 text-[13px] space-y-0.5" style={{ backgroundColor: T.surfaceRaised, color: T.textSecondary }}>
-          <div className="flex justify-between"><span>Horas ({hoursBetween(horaInicio, horaFin)} h × {formatMoney(tarifas.hora)})</span><span className="gc-code">{formatMoney(upsPreview.brutoHoras)}</span></div>
+          <div className="flex justify-between"><span>Horas ({upsPreview.horasNormales} h × {formatMoney(tarifas.hora)})</span><span className="gc-code">{formatMoney(upsPreview.brutoNormal)}</span></div>
+          {upsPreview.horasExtra > 0 && (
+            <div className="flex justify-between"><span>Overtime ({upsPreview.horasExtra} h × {formatMoney(tarifas.hora * UPS_FACTOR_EXTRA)})</span><span className="gc-code">+{formatMoney(upsPreview.brutoExtra)}</span></div>
+          )}
           <div className="flex justify-between"><span>Impuestos estimados ({tarifas.retencionPct} %)</span><span className="gc-code">−{formatMoney(upsPreview.retenido)}</span></div>
           <div className="flex justify-between"><span>Millas × {formatMoney(tarifas.milla)} (sin impuestos)</span><span className="gc-code">+{formatMoney(upsPreview.reembolso)}</span></div>
           <div className="flex justify-between font-semibold pt-1" style={{ color: T.textPrimary }}><span>Te queda</span><span className="gc-code">{formatMoney(upsPreview.neto)}</span></div>

@@ -5,7 +5,8 @@
 // - Si existe window.storage con datos viejos, se migran una sola vez.
 // - Todo va en try/catch: si localStorage falla, no se rompe la app.
 
-import { SCHEMA_VERSION, KEY_CONFIG, META_V1_KEYS } from "./constants.js";
+import { SCHEMA_VERSION, KEY_CONFIG, KEY_ROUTES, META_V1_KEYS } from "./constants.js";
+import { recalcUpsRoute } from "./platforms.js";
 
 function hasLocalStorage() {
   try {
@@ -24,6 +25,12 @@ const MIGRACIONES = {
     const out = { ...data };
     for (const k of META_V1_KEYS) delete out[k];
     return out;
+  },
+  // 2 → 3: overtime de UPS. Los turnos UPS de más de 8 h se recalculan con
+  // sus tarifas congeladas para pagar las horas extra a tiempo y medio.
+  2: (key, data) => {
+    if (key !== KEY_ROUTES || !Array.isArray(data)) return data;
+    return data.map(recalcUpsRoute);
   },
 };
 
