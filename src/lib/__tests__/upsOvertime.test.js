@@ -50,11 +50,16 @@ describe("UPS overtime después de 8 h (criterios-ups-overtime.md)", () => {
         brutoHoras: 120.75, retenido: 21.74, reembolso: 24.5, neto: 123.51 },
     };
     const flex = { id: "c", plataforma: "flex", horas: 11, pagoBase: 150, ganancia: 180 };
+    // Desde v2 la cadena sigue hasta v4: overtime (2→3) y luego retención del
+    // cheque 15.9 % (3→4, criterios-ups-retencion-cheque.md). Con 18 % el
+    // turno largo daba $269.09 tras 2→3.
+    expect(recalcUpsRoute(viejoLargo).ups.neto).toBe(269.09);
+    expect(recalcUpsRoute(viejoCorto)).toBe(viejoCorto);
     const out = migrate({ schemaVersion: 2, data: [viejoLargo, viejoCorto, flex] }, KEY_ROUTES);
-    expect(out[0].ups.neto).toBe(269.09);
-    expect(out[0].ganancia).toBe(269.09);
-    expect(out[0].pagoBase).toBe(269.09);
-    expect(out[1]).toBe(viejoCorto);
+    expect(out[0].ups.neto).toBe(274.47);
+    expect(out[0].ganancia).toBe(274.47);
+    expect(out[0].pagoBase).toBe(274.47);
+    expect(out[1].ups.neto).toBe(126.05);
     expect(out[2]).toBe(flex);
     expect(recalcUpsRoute(flex)).toBe(flex);
   });

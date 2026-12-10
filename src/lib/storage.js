@@ -6,7 +6,7 @@
 // - Todo va en try/catch: si localStorage falla, no se rompe la app.
 
 import { SCHEMA_VERSION, KEY_CONFIG, KEY_ROUTES, META_V1_KEYS } from "./constants.js";
-import { recalcUpsRoute } from "./platforms.js";
+import { recalcUpsRoute, retasarUpsRoute, UPS_RETENCION_PROVISIONAL, UPS_RETENCION_CHEQUE } from "./platforms.js";
 
 function hasLocalStorage() {
   try {
@@ -31,6 +31,15 @@ const MIGRACIONES = {
   2: (key, data) => {
     if (key !== KEY_ROUTES || !Array.isArray(data)) return data;
     return data.map(recalcUpsRoute);
+  },
+  // 3 → 4: retención real de UPS (15.9 %, primer cheque). Los turnos y la
+  // config que seguían con el 18 % provisional pasan a 15.9 %.
+  3: (key, data) => {
+    if (key === KEY_ROUTES && Array.isArray(data)) return data.map(retasarUpsRoute);
+    if (key === KEY_CONFIG && data && typeof data === "object" && Number(data.ups_retencion_pct) === UPS_RETENCION_PROVISIONAL) {
+      return { ...data, ups_retencion_pct: UPS_RETENCION_CHEQUE };
+    }
+    return data;
   },
 };
 
