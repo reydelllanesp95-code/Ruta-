@@ -67,6 +67,21 @@ export function recalcUpsRoute(route) {
   return { ...route, ups, pagoBase: ups.neto, ganancia: ups.neto };
 }
 
+// Retención provisional de UPS (antes del primer cheque) y la real del cheque
+// del 11-dic-2026 (bruto horas $1,108.14, impuestos $175.83).
+export const UPS_RETENCION_PROVISIONAL = 18;
+export const UPS_RETENCION_CHEQUE = 15.9;
+
+// Pasa un turno UPS guardado con la retención provisional a la del cheque y
+// recalcula su pago con sus tarifas congeladas. Los demás turnos no cambian.
+export function retasarUpsRoute(route) {
+  if (!route || !route.ups || Number(route.ups.retencionPct) !== UPS_RETENCION_PROVISIONAL) return route;
+  const u = route.ups;
+  const tarifas = { hora: Number(u.hora), milla: Number(u.milla), retencionPct: UPS_RETENCION_CHEQUE };
+  const ups = { ...u, retencionPct: UPS_RETENCION_CHEQUE, ...upsPay(Number(u.horasPagadas), Number(u.millasPagadas) || 0, tarifas) };
+  return { ...route, ups, pagoBase: ups.neto, ganancia: ups.neto };
+}
+
 function upsTarifasValidas(t) {
   const ok = (n) => Number.isFinite(Number(n)) && Number(n) >= 0;
   return t && ok(t.hora) && ok(t.milla) && ok(t.retencionPct) && Number(t.retencionPct) <= 100;
