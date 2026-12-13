@@ -105,6 +105,19 @@ export function recalcUpsSemanas(routes) {
   return list.map((r) => nuevos.get(r) || r);
 }
 
+// Pago de un turno UPS que aún no está guardado (vista previa del formulario),
+// con el overtime semanal de los demás turnos UPS de su semana. Al editar, se
+// pasa su id para no contarlo dos veces. turno: { id?, fecha, horaInicio,
+// horas, millas, tarifas }. Devuelve lo mismo que upsPay.
+export function upsPagoEnSemana(routes, turno) {
+  const { id, fecha, horaInicio, horas, millas, tarifas } = turno;
+  const prov = { id: "__vista_previa__", plataforma: "ups", fecha, horaInicio, ups: { ...tarifas, horasPagadas: horas, millasPagadas: millas } };
+  const otros = (routes || []).filter((r) => !id || r.id !== id);
+  const { ups } = recalcUpsSemanas([...otros, prov]).at(-1);
+  const { hora, milla, retencionPct, horasPagadas, millasPagadas, ...pago } = ups;
+  return pago;
+}
+
 // Tarifa por milla real de UPS (talón del 12-dic-2026); la de antes era 0.70.
 export const UPS_MILLA_VIEJA = 0.7;
 export const UPS_MILLA_REAL = 0.76;
