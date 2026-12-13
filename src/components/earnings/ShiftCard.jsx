@@ -7,9 +7,9 @@ import { vehicleOf, vehicleLabel } from "../../lib/vehicles.js";
 import ShiftForm from "./ShiftForm.jsx";
 
 // Tarjeta de un turno manual (Flex / Spark / Otro).
-export default function ShiftCard({ route, config, locales = [], onSave, onDelete }) {
+export default function ShiftCard({ route, routes = [], config, locales = [], onSave, onDelete, defaultEditing = false }) {
   const limpieza = route.plataforma === "limpieza";
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState(defaultEditing);
   const eco = routeEconomics(route, config);
   const horasBloque = Number(route.horas) > 0 ? Number(route.horas) : null;
   // UPS: solo cuentan las horas del turno (entrada→salida).
@@ -116,6 +116,7 @@ export default function ShiftCard({ route, config, locales = [], onSave, onDelet
         <div className="mt-3 pt-3" style={{ borderTop: `1px solid ${T.borderSoft}` }}>
           <ShiftForm
             locales={locales}
+            routes={routes}
             initial={route}
             onSubmit={(input) => {
               onSave(input);

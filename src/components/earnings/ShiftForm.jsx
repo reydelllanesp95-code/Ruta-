@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Save, X, Trash2 } from "lucide-react";
 import { T } from "../../lib/theme.js";
 import { todayISO } from "../../lib/earnings.js";
-import { SHIFT_PLATFORMS, platformLabel, validateShift, hoursBetween, upsPay, UPS_FACTOR_EXTRA } from "../../lib/platforms.js";
+import { SHIFT_PLATFORMS, platformLabel, validateShift, hoursBetween, upsPagoEnSemana, UPS_FACTOR_EXTRA } from "../../lib/platforms.js";
 import { formatMoney } from "../../lib/earnings.js";
 import VehiclePicker from "./VehiclePicker.jsx";
 import OdometerWheel from "./OdometerWheel.jsx";
@@ -33,6 +33,7 @@ export default function ShiftForm({
   lastOdoByVehicle = {},
   locales = [],
   upsTarifas = null,
+  routes = [], // turnos guardados: la vista previa de UPS aplica el overtime semanal
   onSubmit,
   onCancel,
   onDelete,
@@ -145,7 +146,7 @@ export default function ShiftForm({
       : null;
 
   const upsPreview = esUps && tarifas && hoursBetween(horaInicio, horaFin) != null
-    ? upsPay(hoursBetween(horaInicio, horaFin), odoMillas ?? (Number(millas) || 0), tarifas)
+    ? upsPagoEnSemana(routes, { id: initial?.id, fecha, horaInicio, horas: hoursBetween(horaInicio, horaFin), millas: odoMillas ?? (Number(millas) || 0), tarifas })
     : null;
 
   function submit() {

@@ -543,6 +543,7 @@ export default function Earnings({ tab = "hoy", onTab = () => {} }) {
       <ShiftCard
         key={r.id}
         route={r}
+        routes={routes}
         config={configFor(r)}
         locales={locales}
         onSave={(input) => editShift(r.id, input)}
@@ -710,6 +711,7 @@ export default function Earnings({ tab = "hoy", onTab = () => {} }) {
                   )}
                   defaultVehicle={lastVehicle}
                   upsTarifas={upsTarifasDe(config)}
+                  routes={routes}
                   onSubmit={addShift}
                   onCancel={() => {
                     setHayBorrador(draftHasData(loadDraft()));
