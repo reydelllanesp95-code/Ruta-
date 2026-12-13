@@ -55,11 +55,13 @@ describe("UPS overtime después de 8 h (criterios-ups-overtime.md)", () => {
     // turno largo daba $269.09 tras 2→3.
     expect(recalcUpsRoute(viejoLargo).ups.neto).toBe(269.09);
     expect(recalcUpsRoute(viejoCorto)).toBe(viejoCorto);
+    // …y luego 4→5 (criterios-ups-overtime-semanal.md): milla 0.70 → 0.76.
+    // Con 15.9 % el turno largo daba $274.47 y el corto $126.05 tras 3→4.
     const out = migrate({ schemaVersion: 2, data: [viejoLargo, viejoCorto, flex] }, KEY_ROUTES);
-    expect(out[0].ups.neto).toBe(274.47);
-    expect(out[0].ganancia).toBe(274.47);
-    expect(out[0].pagoBase).toBe(274.47);
-    expect(out[1].ups.neto).toBe(126.05);
+    expect(out[0].ups.neto).toBe(279.51);
+    expect(out[0].ganancia).toBe(279.51);
+    expect(out[0].pagoBase).toBe(279.51);
+    expect(out[1].ups.neto).toBe(128.15);
     expect(out[2]).toBe(flex);
     expect(recalcUpsRoute(flex)).toBe(flex);
   });

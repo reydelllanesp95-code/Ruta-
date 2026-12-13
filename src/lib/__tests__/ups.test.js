@@ -68,8 +68,8 @@ describe("UPS: pago por hora + milla con retención", () => {
 });
 
 describe("Configuración de UPS", () => {
-  it("valores por defecto 23 / 0.70 / 15.9 (retención del primer cheque)", () => {
-    expect(upsTarifasDe({})).toEqual({ hora: 23, milla: 0.7, retencionPct: 15.9 });
+  it("valores por defecto 23 / 0.76 / 15.9 (retención del primer cheque, milla del talón)", () => {
+    expect(upsTarifasDe({})).toEqual({ hora: 23, milla: 0.76, retencionPct: 15.9 });
   });
   it("rechaza negativos y % > 100", () => {
     const c = sanitizeConfig({ ups_tarifa_hora: -3, ups_retencion_pct: 150 });

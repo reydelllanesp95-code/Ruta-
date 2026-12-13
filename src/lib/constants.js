@@ -5,7 +5,7 @@ export const TARIFA_DEFAULT = 1.7;
 
 // Versión del esquema de datos persistido. Subir al cambiar la forma de los
 // datos y agregar la migración correspondiente en storage.js. [Aud 12]
-export const SCHEMA_VERSION = 4; // 2: meta semanal v2 (24-nov-2026); 3: overtime UPS (3-dic-2026); 4: retención UPS del cheque (10-dic-2026)
+export const SCHEMA_VERSION = 5; // 2: meta semanal v2 (24-nov-2026); 3: overtime UPS (3-dic-2026); 4: retención UPS del cheque (10-dic-2026); 5: overtime semanal UPS y milla $0.76 (13-dic-2026)
 
 // Claves de localStorage. Cada una es un blob independiente. NO duplicar datos.
 export const KEY_CODES = "gate_codes_v3"; // directorio de códigos (existente)
@@ -87,7 +87,7 @@ export const DEFAULT_CONFIG = {
   plan_meses: 5,
   // UPS (empezó 25-nov-2026): $/hora, $/milla y % de impuestos retenidos.
   ups_tarifa_hora: 23,
-  ups_tarifa_milla: 0.7,
+  ups_tarifa_milla: 0.76, // real del talón (12-dic-2026); antes 0.70
   ups_retencion_pct: 15.9, // real del primer cheque (11-dic-2026); antes 18 provisional
 };
 

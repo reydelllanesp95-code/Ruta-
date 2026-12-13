@@ -6,7 +6,10 @@
 // - Todo va en try/catch: si localStorage falla, no se rompe la app.
 
 import { SCHEMA_VERSION, KEY_CONFIG, KEY_ROUTES, META_V1_KEYS } from "./constants.js";
-import { recalcUpsRoute, retasarUpsRoute, UPS_RETENCION_PROVISIONAL, UPS_RETENCION_CHEQUE } from "./platforms.js";
+import {
+  recalcUpsRoute, retasarUpsRoute, UPS_RETENCION_PROVISIONAL, UPS_RETENCION_CHEQUE,
+  recalcUpsSemanas, millaRealUpsRoute, UPS_MILLA_VIEJA, UPS_MILLA_REAL,
+} from "./platforms.js";
 
 function hasLocalStorage() {
   try {
@@ -38,6 +41,15 @@ const MIGRACIONES = {
     if (key === KEY_ROUTES && Array.isArray(data)) return data.map(retasarUpsRoute);
     if (key === KEY_CONFIG && data && typeof data === "object" && Number(data.ups_retencion_pct) === UPS_RETENCION_PROVISIONAL) {
       return { ...data, ups_retencion_pct: UPS_RETENCION_CHEQUE };
+    }
+    return data;
+  },
+  // 4 → 5: overtime semanal de UPS (40 h normales lunes–domingo) y milla real
+  // $0.76. Los turnos UPS guardados se recalculan; la config con 0.70 pasa a 0.76.
+  4: (key, data) => {
+    if (key === KEY_ROUTES && Array.isArray(data)) return recalcUpsSemanas(data.map(millaRealUpsRoute));
+    if (key === KEY_CONFIG && data && typeof data === "object" && Number(data.ups_tarifa_milla) === UPS_MILLA_VIEJA) {
+      return { ...data, ups_tarifa_milla: UPS_MILLA_REAL };
     }
     return data;
   },

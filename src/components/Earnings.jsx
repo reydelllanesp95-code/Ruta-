@@ -64,6 +64,7 @@ import { periodo, resumenRango, propinasPendientes, filasAño, addDays } from ".
 import { withJornadaMiles, openJornada } from "../lib/jornada.js";
 import {
   makeShift,
+  recalcUpsSemanas,
   shiftUpdate,
   platformOf,
   isShift,
@@ -144,7 +145,9 @@ export default function Earnings({ tab = "hoy", onTab = () => {} }) {
     };
   }, []);
 
-  function persist(next) {
+  function persist(nextRaw) {
+    // UPS: un turno cambia el overtime semanal de los que le siguen esa semana.
+    const next = recalcUpsSemanas(nextRaw);
     setRoutes(next);
     setSaveState("saving");
     saveQueueRef.current = saveQueueRef.current.then(async () => {
