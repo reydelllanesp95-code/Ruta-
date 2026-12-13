@@ -50,9 +50,11 @@ describe("UPS retención del cheque 15.9 % (criterios-ups-retencion-cheque.md)",
 
   it("5. la migración 3 → 4 pasa los turnos guardados y no se repite en v4", () => {
     const rutas = [corto(), largo()];
+    expect(rutas.map((r) => retasarUpsRoute(r).ups.neto)).toEqual([126.05, 274.47]);
+    // La cadena sigue hasta v5 (milla 0.70 → 0.76, criterios-ups-overtime-semanal.md).
     const out = migrate({ schemaVersion: 3, data: rutas }, KEY_ROUTES);
-    expect(out.map((r) => r.ups.neto)).toEqual([126.05, 274.47]);
-    const yaV4 = migrate({ schemaVersion: 4, data: rutas }, KEY_ROUTES);
-    expect(yaV4).toBe(rutas);
+    expect(out.map((r) => r.ups.neto)).toEqual([128.15, 279.51]);
+    const yaV5 = migrate({ schemaVersion: 5, data: rutas }, KEY_ROUTES);
+    expect(yaV5).toBe(rutas);
   });
 });

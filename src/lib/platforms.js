@@ -6,7 +6,7 @@
 
 import { summarizeBlocks } from "./guidedShift.js";
 import { SCHEMA_VERSION } from "./constants.js";
-import { makeUUID, round2, validateNonNegative, parseDatePart } from "./earnings.js";
+import { makeUUID, round2, validateNonNegative, parseDatePart, payWeekStart } from "./earnings.js";
 import { VEHICLES, DEFAULT_VEHICLE } from "./vehicles.js";
 
 export const PLATFORMS = {
@@ -41,11 +41,18 @@ export function isUps(route) {
 export const UPS_HORAS_NORMALES = 8;
 export const UPS_FACTOR_EXTRA = 1.5;
 
+// Overtime semanal: cuando las horas normales de la semana (lunes–domingo)
+// llegan a 40, todo lo que sigue esa semana es overtime. El overtime diario
+// no cuenta para esas 40 (talón de UPS del 12-dic-2026).
+export const UPS_HORAS_SEMANA = 40;
+
 // Pago de un turno UPS: las horas (normales + overtime) pagan impuestos; las
 // millas son reembolso. tarifas: { hora, milla, retencionPct }. Montos redondeados.
-export function upsPay(horas, millas, tarifas) {
-  const horasExtra = round2(Math.max(0, horas - UPS_HORAS_NORMALES));
-  const horasNormales = round2(horas - horasExtra);
+// maxNormales: horas normales que le quedan disponibles al turno (8 por día, o
+// menos si la semana ya va cerca de 40); el resto es overtime.
+export function upsPay(horas, millas, tarifas, maxNormales = UPS_HORAS_NORMALES) {
+  const horasNormales = round2(Math.min(horas, Math.max(0, maxNormales)));
+  const horasExtra = round2(horas - horasNormales);
   const brutoNormal = round2(horasNormales * tarifas.hora);
   const brutoExtra = round2(horasExtra * tarifas.hora * UPS_FACTOR_EXTRA);
   const brutoHoras = round2(brutoNormal + brutoExtra);
@@ -65,6 +72,48 @@ export function recalcUpsRoute(route) {
   const tarifas = { hora: Number(u.hora), milla: Number(u.milla), retencionPct: Number(u.retencionPct) };
   const ups = { ...u, ...upsPay(Number(u.horasPagadas), Number(u.millasPagadas) || 0, tarifas) };
   return { ...route, ups, pagoBase: ups.neto, ganancia: ups.neto };
+}
+
+// Recalcula el pago de todos los turnos UPS aplicando el overtime diario y el
+// semanal, en orden de fecha y hora de entrada dentro de cada semana lunes–domingo.
+// Cada turno usa sus tarifas congeladas. Los demás turnos y el orden no cambian.
+export function recalcUpsSemanas(routes) {
+  const list = routes || [];
+  const ups = list
+    .filter((r) => r && r.ups && Number(r.ups.horasPagadas) > 0)
+    .sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)) || String(a.horaInicio || "").localeCompare(String(b.horaInicio || "")));
+  const normalesSemana = {};
+  const normalesDia = {};
+  const nuevos = new Map();
+  for (const r of ups) {
+    const u = r.ups;
+    const horas = Number(u.horasPagadas);
+    const fecha = parseDatePart(r.fecha);
+    const semana = fecha ? payWeekStart(fecha, 1) : null;
+    const usadasDia = fecha ? normalesDia[fecha] || 0 : 0;
+    const usadasSemana = semana ? normalesSemana[semana] || 0 : 0;
+    const max = Math.min(UPS_HORAS_NORMALES - usadasDia, UPS_HORAS_SEMANA - usadasSemana);
+    const tarifas = { hora: Number(u.hora), milla: Number(u.milla), retencionPct: Number(u.retencionPct) };
+    const pago = upsPay(horas, Number(u.millasPagadas) || 0, tarifas, max);
+    if (fecha) {
+      normalesDia[fecha] = round2(usadasDia + pago.horasNormales);
+      normalesSemana[semana] = round2(usadasSemana + pago.horasNormales);
+    }
+    const nuevo = { ...u, ...pago };
+    nuevos.set(r, { ...r, ups: nuevo, pagoBase: nuevo.neto, ganancia: nuevo.neto });
+  }
+  return list.map((r) => nuevos.get(r) || r);
+}
+
+// Tarifa por milla real de UPS (talón del 12-dic-2026); la de antes era 0.70.
+export const UPS_MILLA_VIEJA = 0.7;
+export const UPS_MILLA_REAL = 0.76;
+
+// Turno UPS guardado con la milla vieja → milla real (sin recalcular; eso lo
+// hace recalcUpsSemanas). Otro valor puesto a mano se respeta.
+export function millaRealUpsRoute(route) {
+  if (!route || !route.ups || Number(route.ups.milla) !== UPS_MILLA_VIEJA) return route;
+  return { ...route, ups: { ...route.ups, milla: UPS_MILLA_REAL } };
 }
 
 // Retención provisional de UPS (antes del primer cheque) y la real del cheque
