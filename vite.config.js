@@ -23,7 +23,30 @@ export default defineConfig({
         cleanupOutdatedCaches: true,
         // El lector de capturas (varios MB) no entra en la caché de arranque:
         // se descarga solo la primera vez que se usa.
-        globIgnores: ["**/ocr/**", "**/ocr-lang/**"],
+        // index.html tampoco: si se guarda ahí, el service worker lo sirve
+        // siempre y la app instalada se queda en la versión vieja.
+        globIgnores: ["**/ocr/**", "**/ocr-lang/**", "**/*.html"],
+        navigateFallback: null,
+        // Abrir la app: primero la red (versión nueva si la hay); sin internet
+        // o con señal muy lenta, la última copia guardada.
+        runtimeCaching: [
+          {
+            urlPattern: ({ request }) => request.mode === "navigate",
+            handler: "NetworkFirst",
+            options: {
+              cacheName: "ruta-paginas",
+              networkTimeoutSeconds: 4,
+              // GitHub Pages pide al navegador guardar 10 min: revalidar siempre.
+              // (Workbox ignora fetchOptions en navegaciones; por eso el plugin.)
+              plugins: [
+                {
+                  requestWillFetch: async ({ request }) =>
+                    new Request(request.url, { cache: "no-cache", credentials: "same-origin" }),
+                },
+              ],
+            },
+          },
+        ],
       },
       manifest: {
         name: "Ruta",
